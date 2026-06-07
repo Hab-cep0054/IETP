@@ -1,0 +1,48 @@
+// Pin allocations
+const int ldrPin = 2;               // LDR Digital Output
+const int irPins[] = {4, 7, 8, 10}; // IR 1, IR 2, IR 3, IR 4
+const int ledPins[] = {3, 5, 6, 9}; // LED 1, LED 2, LED 3, LED 4 (All PWM)
+const int totalLights = 4;
+
+// Brightness configuration profiles (Range: 0 to 255)
+const int DAY_OFF = 0;          // Total darkness during daytime
+const int NIGHT_DIM = 20;       // Energy-saving low glow at night (~15% brightness)
+const int NIGHT_BRIGHT = 255;   // Maximum brightness when object is detected
+
+void setup() {
+  Serial.begin(9600);
+  
+  pinMode(ldrPin, INPUT);
+  
+  for (int i = 0; i < totalLights; i++) {
+    pinMode(irPins[i], INPUT);
+    pinMode(ledPins[i], OUTPUT);
+  }
+  Serial.println("Smart Streetlight System Initialized.");
+}
+
+void loop() {
+  int isNightTime = digitalRead(ldrPin); // HIGH = Night, LOW = Day
+
+  if (isNightTime == HIGH) {
+    // --- NIGHTTIME LOGIC ---
+    for (int i = 0; i < totalLights; i++) {
+      int objectDetected = digitalRead(irPins[i]); 
+
+      // Standard IR modules output LOW (0) when an object blocks the beam
+      if (objectDetected == LOW) { 
+        analogWrite(ledPins[i], NIGHT_BRIGHT); // Set THIS specific LED to 100%
+      } else {
+        analogWrite(ledPins[i], NIGHT_DIM);    // Keep THIS specific LED dimmed
+      }
+    }
+  } 
+  else {
+    // --- DAYTIME LOGIC ---
+    for (int i = 0; i < totalLights; i++) {
+      analogWrite(ledPins[i], DAY_OFF);        // Force all lights completely off
+    }
+  }
+
+  delay(30); // Fast refresh rate for instant tracking
+}
